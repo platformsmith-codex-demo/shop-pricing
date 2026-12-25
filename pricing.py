@@ -22,6 +22,13 @@ def quote(items, code=None):
         lines.append({**item, "amount": PRICES[item["sku"]] * item["qty"]})
     subtotal = sum(line["amount"] for line in lines)
     discount = (subtotal + 5) // 10 if code == "SAVE10" else 0
+    if code == "SAVE10":
+        shares = [line["amount"] // 10 for line in lines]
+        remainder_order = sorted(range(len(lines)), key=lambda i: -(lines[i]["amount"] % 10))
+        for i in remainder_order[:discount - sum(shares)]:
+            shares[i] += 1
+        for line, share in zip(lines, shares):
+            line["amount"] -= share
     return {"lines": lines, "discount": discount, "total": subtotal - discount}
 
 

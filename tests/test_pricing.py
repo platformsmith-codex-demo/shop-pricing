@@ -18,7 +18,14 @@ class PricingTest(unittest.TestCase):
         self.assertEqual(quote([{"sku": "mug", "qty": 1}], "SAVE10")["discount"], 125)
         reply = quote([{"sku": "sticker", "qty": 3}, {"sku": "tshirt", "qty": 1}], "SAVE10")
         self.assertEqual((reply["discount"], reply["total"]), (320, 2878))
+        self.assertEqual([line["amount"] for line in reply["lines"]], [899, 1979])
         self.assertEqual(quote([{"sku": "sticker", "qty": 1}], "SAVE10")["discount"], 33)
+
+    def test_discount_allocation_rounds_cart_and_breaks_ties_in_line_order(self):
+        reply = quote([{"sku": "sticker", "qty": 1}] * 2, "SAVE10")
+        self.assertEqual([line["amount"] for line in reply["lines"]], [299, 300])
+        self.assertEqual((reply["discount"], reply["total"]), (67, 599))
+        self.assertEqual(quote([], "SAVE10"), {"lines": [], "discount": 0, "total": 0})
 
     def test_unknown_code_is_refused(self):
         with self.assertRaises(PricingError):
@@ -38,7 +45,7 @@ class PricingTest(unittest.TestCase):
         thread.start()
         try:
             for code, expected_status, expected in [
-                ("SAVE10", 200, {"lines": [{"sku": "mug", "qty": 1, "amount": 1250}], "discount": 125, "total": 1125}),
+                ("SAVE10", 200, {"lines": [{"sku": "mug", "qty": 1, "amount": 1125}], "discount": 125, "total": 1125}),
                 ("BAD", 422, {"error": "unknown code: BAD"}),
             ]:
                 conn = HTTPConnection(*server.server_address)
