@@ -26,6 +26,17 @@ class PricingTest(unittest.TestCase):
         with self.assertRaises(PricingError):
             quote([{"sku": "mug", "qty": 1}], "OTHER")
 
+    def test_discounted_lines_sum_to_total(self):
+        reply = quote([{"sku": "poster", "qty": 1}, {"sku": "sticker", "qty": 1}], "SAVE10")
+        self.assertEqual([line["amount"] for line in reply["lines"]], [1624, 300])
+        self.assertEqual((reply["discount"], reply["total"]), (214, 1924))
+
+    def test_discount_allocation_breaks_ties_in_line_order(self):
+        reply = quote([{"sku": "poster", "qty": 1}, {"sku": "poster", "qty": 1}], "SAVE10")
+        self.assertEqual([line["amount"] for line in reply["lines"]], [1624, 1625])
+        self.assertEqual(sum(line["amount"] for line in reply["lines"]), reply["total"])
+        self.assertEqual(quote([], "SAVE10"), {"lines": [], "discount": 0, "total": 0})
+
     def test_unknown_item_is_refused(self):
         with self.assertRaises(PricingError):
             quote([{"sku": "boat", "qty": 1}])
@@ -46,7 +57,7 @@ class PricingHTTPTest(unittest.TestCase):
         connection = HTTPConnection(*server.server_address)
         self.addCleanup(connection.close)
         for code, expected_status, expected in [
-            ("SAVE10", 200, {"lines": [{"sku": "poster", "qty": 1, "amount": 1805}],
+            ("SAVE10", 200, {"lines": [{"sku": "poster", "qty": 1, "amount": 1624}],
                              "discount": 181, "total": 1624}),
             ("INVALID", 422, {"error": "unknown code: INVALID"}),
         ]:
