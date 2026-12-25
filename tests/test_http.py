@@ -35,6 +35,10 @@ class PricingHTTPTest(unittest.TestCase):
         self.assertEqual((status, reply['discount'], reply['total']), (200, 0, 1805))
         status, reply = self.post({'items': items, 'code': 'SAVE10'})
         self.assertEqual((status, reply['discount'], reply['total']), (200, 181, 1624))
+        self.assertEqual(reply['lines'][0]['amount'], 1624)
+        status, reply = self.post({'items': [{'sku': 'sticker', 'qty': 1}] * 2, 'code': 'SAVE10'})
+        self.assertEqual((status, reply['discount'], reply['total']), (200, 67, 599))
+        self.assertEqual([line['amount'] for line in reply['lines']], [299, 300])
 
     def test_unknown_code(self):
         status, reply = self.post({'items': [{'sku': 'mug', 'qty': 1}], 'code': 'OTHER'})
