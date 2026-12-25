@@ -22,6 +22,14 @@ def quote(items, code=None):
         lines.append({**item, "amount": PRICES[item["sku"]] * item["qty"]})
     subtotal = sum(line["amount"] for line in lines)
     discount = (subtotal + 5) // 10 if code == "SAVE10" else 0
+    if code == "SAVE10":
+        running_subtotal = 0
+        allocated_discount = 0
+        for line in lines:
+            running_subtotal += line["amount"]
+            running_discount = (running_subtotal + 5) // 10
+            line["amount"] -= running_discount - allocated_discount
+            allocated_discount = running_discount
     return {"lines": lines, "discount": discount, "total": subtotal - discount}
 
 

@@ -21,6 +21,13 @@ class PricingTest(unittest.TestCase):
         self.assertEqual((reply["discount"], reply["total"]), (125, 1125))
         reply = quote([{"sku": "poster", "qty": 1}], "SAVE10")
         self.assertEqual((reply["discount"], reply["total"]), (181, 1624))
+        self.assertEqual(reply["lines"][0]["amount"], 1624)
+
+    def test_discount_is_allocated_across_lines(self):
+        reply = quote([{"sku": "sticker", "qty": 1}, {"sku": "sticker", "qty": 1}], "SAVE10")
+        self.assertEqual([line["amount"] for line in reply["lines"]], [300, 299])
+        self.assertEqual((reply["discount"], reply["total"]), (67, 599))
+        self.assertEqual(sum(line["amount"] for line in reply["lines"]), reply["total"])
 
     def test_unknown_code_is_refused(self):
         with self.assertRaises(PricingError):
