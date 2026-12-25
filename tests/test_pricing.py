@@ -32,6 +32,11 @@ class PricingTest(unittest.TestCase):
         self.assertEqual(quote([{"sku": "sticker", "qty": 1}], "SAVE10")["discount"], 33)
         self.assertEqual(quote([{"sku": "sticker", "qty": 5}], "SAVE10")["discount"], 167)
 
+    def test_empty_cart_with_discount_code(self):
+        for code in CODES:
+            with self.subTest(code=code):
+                self.assertEqual(quote([], code), {"lines": [], "subtotal": 0, "discount": 0, "total": 0})
+
     def test_every_code_keeps_receipts_exact(self):
         """Finance rule: for every code and every cart, the lines add up to the total."""
         for code, cart in itertools.product(CODES, CARTS):
