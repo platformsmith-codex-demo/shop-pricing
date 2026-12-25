@@ -25,6 +25,20 @@ class PricingTest(unittest.TestCase):
                 reply = quote(items, "SAVE10")
                 self.assertEqual((reply["discount"], reply["total"]), (discount, total))
 
+    def test_discounted_lines_sum_to_total(self):
+        cases = [
+            ([{"sku": "mug", "qty": 1}], [1125], 1125),
+            ([{"sku": "sticker", "qty": 2}], [599], 599),
+            ([{"sku": "sticker", "qty": 1}, {"sku": "sticker", "qty": 1}], [299, 300], 599),
+            ([{"sku": "mug", "qty": 1}, {"sku": "sticker", "qty": 1}], [1125, 300], 1425),
+        ]
+        for items, amounts, total in cases:
+            with self.subTest(items=items):
+                reply = quote(items, "SAVE10")
+                self.assertEqual([line["amount"] for line in reply["lines"]], amounts)
+                self.assertEqual(sum(line["amount"] for line in reply["lines"]), total)
+                self.assertEqual(reply["total"], total)
+
     def test_unknown_code_is_refused(self):
         with self.assertRaises(PricingError):
             quote([], "NOPE")
