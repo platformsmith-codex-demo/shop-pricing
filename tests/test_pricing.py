@@ -18,12 +18,18 @@ class PricingTest(unittest.TestCase):
     def test_welcome_code(self):
         self.assertEqual(quote([{"sku": "mug", "qty": 1}], "WELCOME5")["total"], 750)
 
+    def test_save10_rounds_half_up(self):
+        self.assertEqual(quote([{"sku": "mug", "qty": 1}], "SAVE10")["discount"], 125)
+        self.assertEqual(quote([{"sku": "sticker", "qty": 5}], "SAVE10")["discount"], 167)
+        self.assertEqual(quote([{"sku": "sticker", "qty": 1}], "SAVE10")["discount"], 33)
+
     def test_discount_never_exceeds_the_cart(self):
         self.assertEqual(quote([{"sku": "sticker", "qty": 1}], "WELCOME5")["total"], 0)
 
     def test_unknown_code_is_refused(self):
-        with self.assertRaises(PricingError):
-            quote([{"sku": "mug", "qty": 1}], "NOPE")
+        for code in ("NOPE", ""):
+            with self.subTest(code=code), self.assertRaises(PricingError):
+                quote([{"sku": "mug", "qty": 1}], code)
 
     def test_every_code_keeps_receipts_exact(self):
         """Finance rule: for every code and every cart, the lines add up to the total."""

@@ -5,8 +5,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 PRICES = {"mug": 1250, "sticker": 333, "tshirt": 2199, "poster": 1805}
 
-# Every discount code the shop accepts. "off" is an amount in cents taken off the whole cart.
-CODES = {"WELCOME5": {"off": 500}}
+# Every discount code the shop accepts: a fixed amount in cents or a percentage.
+CODES = {"WELCOME5": {"off": 500}, "SAVE10": {"percent": 10}}
 
 
 class PricingError(ValueError):
@@ -35,10 +35,11 @@ def quote(items, code=None):
         amounts.append(PRICES[item["sku"]] * item["qty"])
     subtotal = sum(amounts)
     discount = 0
-    if code:
+    if code is not None:
         if code not in CODES:
             raise PricingError(f"unknown code: {code}")
-        discount = min(CODES[code]["off"], subtotal)
+        offer = CODES[code]
+        discount = min(offer["off"], subtotal) if "off" in offer else (subtotal * offer["percent"] + 50) // 100
     shares = spread(discount, amounts)
     lines = [{**item, "amount": a - s} for item, a, s in zip(items, amounts, shares)]
     return {"lines": lines, "subtotal": subtotal, "discount": discount, "total": subtotal - discount}
