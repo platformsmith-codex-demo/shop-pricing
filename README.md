@@ -1,7 +1,6 @@
 # shop-pricing
 
-Prices a cart for the demo shop. `POST /` with `{"items": [{"sku", "qty"}]}` returns the lines and the total,
-in whole cents. An unknown item is refused with a 422.
+Prices a cart for the demo shop. `POST /` with `{"items": [{"sku", "qty"}]}` returns the lines, discount, and total in whole cents. Pass an optional `code` of `SAVE10` to take 10% off the cart, rounded half up to the nearest cent. Unknown items and codes are refused with a 422.
 
     python3 pricing.py 7001        # run it
     python3 -m unittest discover   # test it
