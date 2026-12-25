@@ -26,6 +26,11 @@ class PricingTest(unittest.TestCase):
     def test_discount_never_exceeds_the_cart(self):
         self.assertEqual(quote([{"sku": "sticker", "qty": 1}], "WELCOME5")["total"], 0)
 
+    def test_empty_cart_with_discount_code(self):
+        for code in CODES:
+            with self.subTest(code=code):
+                self.assertEqual(quote([], code), {"lines": [], "subtotal": 0, "discount": 0, "total": 0})
+
     def test_unknown_code_is_refused(self):
         for code in ("NOPE", ""):
             with self.subTest(code=code), self.assertRaises(PricingError):
