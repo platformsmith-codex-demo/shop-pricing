@@ -22,6 +22,22 @@ class PricingTest(unittest.TestCase):
         reply = quote([{"sku": "sticker", "qty": 1}], "SAVE10")
         self.assertEqual((reply["discount"], reply["total"]), (33, 300))
 
+    def test_discount_is_apportioned_across_lines(self):
+        reply = quote([{"sku": "sticker", "qty": 5},
+                       {"sku": "mug", "qty": 1}], "SAVE10")
+        self.assertEqual([line["amount"] for line in reply["lines"]], [1498, 1125])
+        self.assertEqual((reply["discount"], reply["total"]), (292, 2623))
+        self.assertEqual(sum(line["amount"] for line in reply["lines"]), reply["total"])
+
+    def test_discount_allocation_breaks_ties_by_line_order(self):
+        reply = quote([{"sku": "sticker", "qty": 1},
+                       {"sku": "sticker", "qty": 1}], "SAVE10")
+        self.assertEqual([line["amount"] for line in reply["lines"]], [299, 300])
+        self.assertEqual((reply["discount"], reply["total"]), (67, 599))
+
+    def test_empty_cart_with_discount(self):
+        self.assertEqual(quote([], "SAVE10"), {"lines": [], "discount": 0, "total": 0})
+
     def test_unknown_code_is_refused(self):
         with self.assertRaises(PricingError):
             quote([{"sku": "mug", "qty": 1}], "save10")
@@ -63,7 +79,7 @@ class PricingHTTPTest(unittest.TestCase):
             "lines": [{"sku": "sticker", "qty": 5, "amount": 1665}],
             "discount": 0, "total": 1665}))
         self.assertEqual(self.post({"items": items, "code": "SAVE10"}), (200, {
-            "lines": [{"sku": "sticker", "qty": 5, "amount": 1665}],
+            "lines": [{"sku": "sticker", "qty": 5, "amount": 1498}],
             "discount": 167, "total": 1498}))
         self.assertEqual(self.post({"items": items, "code": "NOPE"}),
                          (422, {"error": "unknown code: NOPE"}))
