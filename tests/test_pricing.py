@@ -23,6 +23,19 @@ class PricingTest(unittest.TestCase):
         self.assertEqual((reply["discount"], reply["total"]), (33, 300))
         self.assertEqual(quote([], "SAVE10")["discount"], 0)
 
+    def test_save10_allocates_cart_discount_across_lines(self):
+        items = [{"sku": "sticker", "qty": 1}] * 3
+        reply = quote(items, "SAVE10")
+        self.assertEqual(reply["discount"], 100)
+        self.assertEqual([line["amount"] for line in reply["lines"]], [299, 300, 300])
+        self.assertEqual(sum(line["amount"] for line in reply["lines"]), reply["total"])
+        self.assertEqual(reply["total"], 899)
+
+        reply = quote([{"sku": "sticker", "qty": 1}, {"sku": "poster", "qty": 1}], "SAVE10")
+        self.assertEqual([line["amount"] for line in reply["lines"]], [300, 1624])
+        self.assertEqual(sum(line["amount"] for line in reply["lines"]), reply["total"])
+        self.assertEqual((reply["discount"], reply["total"]), (214, 1924))
+
     def test_unknown_code_is_refused(self):
         for code in ("save10", "", "OTHER"):
             with self.subTest(code=code), self.assertRaises(PricingError):
@@ -48,7 +61,7 @@ class PricingHTTPTest(unittest.TestCase):
         conn = HTTPConnection("127.0.0.1", server.server_port)
         self.addCleanup(conn.close)
         for code, expected_status, expected in (
-            ("SAVE10", 200, {"lines": [{"sku": "poster", "qty": 1, "amount": 1805}], "discount": 181, "total": 1624}),
+            ("SAVE10", 200, {"lines": [{"sku": "poster", "qty": 1, "amount": 1624}], "discount": 181, "total": 1624}),
             ("BAD", 422, {"error": "unknown code: BAD"}),
         ):
             conn.request("POST", "/", json.dumps({"items": [{"sku": "poster", "qty": 1}], "code": code}))
