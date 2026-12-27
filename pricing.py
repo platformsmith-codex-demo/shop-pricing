@@ -10,7 +10,9 @@ class PricingError(ValueError):
     pass
 
 
-def quote(items):
+def quote(items, code=None):
+    if code is not None and code != "SAVE10":
+        raise PricingError(f"unknown code: {code}")
     lines = []
     for item in items:
         if item["sku"] not in PRICES:
@@ -18,14 +20,16 @@ def quote(items):
         if item["qty"] < 1:
             raise PricingError("quantity must be at least 1")
         lines.append({**item, "amount": PRICES[item["sku"]] * item["qty"]})
-    return {"lines": lines, "total": sum(line["amount"] for line in lines)}
+    subtotal = sum(line["amount"] for line in lines)
+    discount = (subtotal + 5) // 10 if code == "SAVE10" else 0
+    return {"lines": lines, "discount": discount, "total": subtotal - discount}
 
 
 class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
         try:
-            status, out = 200, quote(body["items"])
+            status, out = 200, quote(body["items"], body.get("code"))
         except PricingError as e:
             status, out = 422, {"error": str(e)}
         data = json.dumps(out).encode()
