@@ -22,6 +22,16 @@ def quote(items, code=None):
         lines.append({**item, "amount": PRICES[item["sku"]] * item["qty"]})
     subtotal = sum(line["amount"] for line in lines)
     discount = (subtotal + 5) // 10 if code == "SAVE10" else 0
+    if code == "SAVE10":
+        # Allocate whole-cent discounts by largest remainder, preserving input
+        # order for ties, so line refunds add up to the cart total.
+        allocations = [line["amount"] // 10 for line in lines]
+        remainder = discount - sum(allocations)
+        ranked = sorted(range(len(lines)), key=lambda i: -(lines[i]["amount"] % 10))
+        for i in ranked[:remainder]:
+            allocations[i] += 1
+        for line, allocation in zip(lines, allocations):
+            line["amount"] -= allocation
     return {"lines": lines, "discount": discount, "total": subtotal - discount}
 
 

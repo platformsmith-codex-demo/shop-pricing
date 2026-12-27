@@ -16,12 +16,25 @@ class PricingTest(unittest.TestCase):
 
     def test_save10_rounds_half_up(self):
         reply = quote([{"sku": "poster", "qty": 1}], "SAVE10")
+        self.assertEqual(reply["lines"][0]["amount"], 1624)
         self.assertEqual(reply["discount"], 181)
         self.assertEqual(reply["total"], 1624)
 
     def test_save10_rounds_down_and_handles_empty_cart(self):
         self.assertEqual(quote([{"sku": "sticker", "qty": 1}], "SAVE10")["discount"], 33)
         self.assertEqual(quote([], "SAVE10"), {"lines": [], "discount": 0, "total": 0})
+
+    def test_save10_allocates_discount_across_lines(self):
+        reply = quote([{"sku": "poster", "qty": 1}, {"sku": "sticker", "qty": 1}], "SAVE10")
+        self.assertEqual([line["amount"] for line in reply["lines"]], [1624, 300])
+        self.assertEqual(reply["discount"], 214)
+        self.assertEqual(reply["total"], 1924)
+
+    def test_save10_allocation_breaks_ties_in_input_order(self):
+        reply = quote([{"sku": "sticker", "qty": 1}, {"sku": "sticker", "qty": 1}], "SAVE10")
+        self.assertEqual([line["amount"] for line in reply["lines"]], [299, 300])
+        self.assertEqual(reply["discount"], 67)
+        self.assertEqual(reply["total"], 599)
 
     def test_unknown_code_is_refused(self):
         with self.assertRaises(PricingError):
@@ -43,7 +56,7 @@ class PricingHTTPTest(unittest.TestCase):
         thread.start()
         try:
             for code, status, expected in [
-                ("SAVE10", 200, {"lines": [{"sku": "poster", "qty": 1, "amount": 1805}], "discount": 181, "total": 1624}),
+                ("SAVE10", 200, {"lines": [{"sku": "poster", "qty": 1, "amount": 1624}], "discount": 181, "total": 1624}),
                 ("OTHER", 422, {"error": "unknown code: OTHER"}),
             ]:
                 with self.subTest(code=code):
