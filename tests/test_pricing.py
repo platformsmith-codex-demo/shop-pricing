@@ -20,7 +20,13 @@ class PricingTest(unittest.TestCase):
         self.assertEqual(quote([{"sku": "sticker", "qty": 1}], "SAVE10")["discount"], 33)
         reply = quote([{"sku": "sticker", "qty": 3}, {"sku": "tshirt", "qty": 1}], "SAVE10")
         self.assertEqual((reply["discount"], reply["total"]), (320, 2878))
+        self.assertEqual([line["amount"] for line in reply["lines"]], [899, 1979])
         self.assertEqual(quote([], "SAVE10")["total"], 0)
+
+    def test_discount_allocates_cents_and_breaks_ties_by_line_order(self):
+        reply = quote([{"sku": "poster", "qty": 1}, {"sku": "poster", "qty": 1}], "SAVE10")
+        self.assertEqual([line["amount"] for line in reply["lines"]], [1624, 1625])
+        self.assertEqual(sum(line["amount"] for line in reply["lines"]), reply["total"])
 
     def test_unknown_code_is_refused(self):
         for code in ("save10", "", "OTHER"):
@@ -62,6 +68,7 @@ class PricingHTTPTest(unittest.TestCase):
         items = [{"sku": "poster", "qty": 1}]
         status, reply = self.post({"items": items, "code": "SAVE10"})
         self.assertEqual((status, reply["discount"], reply["total"]), (200, 181, 1624))
+        self.assertEqual(reply["lines"][0]["amount"], 1624)
         status, reply = self.post({"items": items})
         self.assertEqual((status, reply["discount"], reply["total"]), (200, 0, 1805))
 
